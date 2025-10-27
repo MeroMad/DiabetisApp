@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 🌐 Permisos de red -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 📍 Permisos de ubicación (GPS y red) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- 📦 Permisos para almacenamiento (opcional si tomas o guardas imágenes) -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!-- 🕓 Permiso opcional: reconocimiento de actividad física (si calculas pasos o calorías con sensores) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
+    <!-- 📸 Permisos de cámara -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- ⚙️ Permiso de ubicación en segundo plano (solo si luego deseas registrar recorridos con pantalla apagada) -->
+    <!-- <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" /> -->
+
+    <!-- 🔍 Características del dispositivo -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Diabetis"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="34">
+
+        <!-- 🗺️ Clave de Google Maps -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="@string/google_maps_key" />
+
+        <!-- 🔐 LOGIN como pantalla inicial -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 🧍 Registro (solo si no existe el email) -->
+        <activity
+            android:name=".RegisterUserActivity"
+            android:exported="true"
+            android:label="@string/app_name" />
+
+        <!-- 🏠 Home -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name" />
+
+        <!-- 🍽️ / 📷 / 📊 / 🏃 otras pantallas -->
+        <activity android:name=".RegistroDeproductoActivity" android:exported="false" />
+        <activity android:name=".ScannerActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".RegistroDecomidaActivity" />
+        <activity android:name=".HistorialComidasActivity" />
+        <activity android:name=".HistorialProductosActivity" />
+        <activity android:name=".GpsMetsActivity" />
+    </application>
+
+
+</manifest>

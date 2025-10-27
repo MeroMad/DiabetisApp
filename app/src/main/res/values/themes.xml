@@ -1,0 +1,16 @@
+<resources>
+    <style name="Theme.Diabetis" parent="Theme.Material3.Light.NoActionBar">
+        <!-- Paleta mínima Material3 -->
+        <item name="colorPrimary">#14B8A6</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#22D3EE</item>
+        <item name="colorOnSecondary">#00323A</item>
+
+        <item name="android:colorBackground">#F7FAFC</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#0F172A</item>
+
+        <!-- Desactiva forzado oscuro en OEMs -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

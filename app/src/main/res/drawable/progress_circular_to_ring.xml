@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fondo del anillo -->
+    <item android:id="@android:id/background">
+        <shape android:shape="ring"
+            android:useLevel="false"
+            android:thicknessRatio="8"
+            android:innerRadiusRatio="3">
+            <size android:width="160dp" android:height="160dp"/>
+            <solid android:color="?attr/colorSurfaceVariant"/>
+        </shape>
+    </item>
+
+    <!-- Progreso -->
+    <item android:id="@android:id/progress">
+        <shape android:shape="ring"
+            android:useLevel="true"
+            android:thicknessRatio="8"
+            android:innerRadiusRatio="3">
+            <size android:width="160dp" android:height="160dp"/>
+            <solid android:color="?attr/colorPrimary"/>
+        </shape>
+    </item>
+</layer-list>

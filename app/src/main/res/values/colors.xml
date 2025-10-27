@@ -1,0 +1,33 @@
+<resources>
+    <!-- Turquesas / cian -->
+    <color name="md_primary">#20C997</color>          <!-- turquesa -->
+    <color name="md_onPrimary">#FFFFFF</color>
+
+    <color name="md_secondary">#14B8A6</color>        <!-- teal -->
+    <color name="md_onSecondary">#FFFFFF</color>
+
+    <color name="md_tertiary">#06B6D4</color>         <!-- cian -->
+    <color name="md_onTertiary">#00323A</color>
+
+    <!-- Superficies y texto (modo claro) -->
+    <color name="md_background">#F7FAFC</color>
+    <color name="md_onBackground">#0F172A</color>
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_onSurface">#0F172A</color>
+    <color name="md_outline">#D1D5DB</color>
+
+    <!-- Estados -->
+    <color name="md_error">#DC2626</color>
+    <color name="md_onError">#FFFFFF</color>
+
+
+
+    <color name="grey_900">#212121</color>
+    <color name="grey_800">#424242</color>
+    <color name="grey_700">#616161</color>
+    <color name="teal_600">#14B8A6</color>
+    <color name="teal_700">#0E8E82</color>
+    <color name="mint_50">#E6F6F3</color>
+    <color name="card_stroke">#D3ECE7</color>
+    <color name="grey_600">#7A8A9A</color>
+</resources>

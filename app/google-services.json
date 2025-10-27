@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "237091170133",
+    "project_id": "diabetis-727b4",
+    "storage_bucket": "diabetis-727b4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:237091170133:android:bf9fc55a798a384a2ff1dc",
+        "android_client_info": {
+          "package_name": "com.example.diabetis"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "237091170133-htlb3nm7fspcp8ggp6k9bcdc6itgnahs.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.diabetis",
+            "certificate_hash": "b65994bd836f204dbb44407369c184d5bcf620db"
+          }
+        },
+        {
+          "client_id": "237091170133-bd88trutseob1b13ppcvrctccto2k5sk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6Wcy0zMdhlK0jaTf8VkKHzpAfnfBDbnc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "237091170133-bd88trutseob1b13ppcvrctccto2k5sk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
