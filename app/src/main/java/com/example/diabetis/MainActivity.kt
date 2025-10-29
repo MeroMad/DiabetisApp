@@ -3,16 +3,19 @@ package com.example.diabetis
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
-import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.navigation.NavigationView
+import android.widget.ImageButton
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.findNavController
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
-import androidx.drawerlayout.widget.DrawerLayout
-import androidx.appcompat.app.AppCompatActivity
 import com.example.diabetis.databinding.ActivityMainBinding
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.material.navigation.NavigationView
+import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : AppCompatActivity() {
@@ -26,7 +29,7 @@ class MainActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
 
-        // ✅ Si no hay sesión iniciada, vuelve al Login
+        // Sin sesión: vuelve a Login
         val currentUser = auth.currentUser
         if (currentUser == null) {
             startActivity(Intent(this, LoginActivity::class.java))
@@ -34,13 +37,11 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        // ✅ Si sí hay usuario, sigue normal
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         setSupportActionBar(binding.appBarMain.toolbar)
 
-        // (Opcional) Acción del FAB
         binding.appBarMain.fab.setOnClickListener { view ->
             Snackbar.make(view, "Acción rápida", Snackbar.LENGTH_LONG)
                 .setAction("OK", null)
@@ -52,7 +53,6 @@ class MainActivity : AppCompatActivity() {
         val navView: NavigationView = binding.navView
         val navController = findNavController(R.id.nav_host_fragment_content_main)
 
-        // Solo destinos manejados por Navigation
         appBarConfiguration = AppBarConfiguration(
             setOf(
                 R.id.nav_home,
@@ -63,58 +63,66 @@ class MainActivity : AppCompatActivity() {
         setupActionBarWithNavController(navController, appBarConfiguration)
         navView.setupWithNavController(navController)
 
-        // 🔗 Intercepta los ítems del menú que abren Activities externas
+        // Header: mostrar nombre sin correo
+        val header = navView.getHeaderView(0)
+        val tvHeaderName = header.findViewById<TextView>(R.id.tvHeaderName)
+        val btnHeaderEdit = header.findViewById<ImageButton>(R.id.btnHeaderEdit)
+
+        val displayName = currentUser.displayName
+            ?: currentUser.email?.substringBefore("@")
+            ?: getString(R.string.header_user_placeholder)
+        tvHeaderName.text = displayName
+
+        btnHeaderEdit.setOnClickListener {
+            startActivity(Intent(this, EditProfileActivity::class.java))
+        }
+
+        // Items del menú lateral (actividades y logout)
         navView.setNavigationItemSelectedListener { item ->
             val handled = when (item.itemId) {
-
                 R.id.nav_registro_productos -> {
-                    startActivity(Intent(this, RegistroDeproductoActivity::class.java))
-                    true
+                    startActivity(Intent(this, RegistroDeproductoActivity::class.java)); true
                 }
-
                 R.id.nav_registro_comidas -> {
-                    startActivity(Intent(this, RegistroDecomidaActivity::class.java))
-                    true
+                    startActivity(Intent(this, RegistroDecomidaActivity::class.java)); true
                 }
-
                 R.id.nav_historial_comidas -> {
-                    startActivity(Intent(this, HistorialComidasActivity::class.java))
-                    true
+                    startActivity(Intent(this, HistorialComidasActivity::class.java)); true
                 }
-
                 R.id.nav_historial_productos -> {
-                    startActivity(Intent(this, HistorialProductosActivity::class.java))
-                    true
+                    startActivity(Intent(this, HistorialProductosActivity::class.java)); true
                 }
-
                 R.id.nav_calorias_quemadas -> {
-                    startActivity(Intent(this, GpsMetsActivity::class.java))
-                    true
+                    startActivity(Intent(this, GpsMetsActivity::class.java)); true
                 }
-
+                R.id.nav_logout -> {
+                    doLogout(); true
+                }
                 else -> {
-                    try {
-                        navController.navigate(item.itemId)
-                        true
-                    } catch (_: Exception) {
-                        false
-                    }
+                    try { navController.navigate(item.itemId); true } catch (_: Exception) { false }
                 }
             }
-
             item.isChecked = handled
             drawerLayout.closeDrawers()
             handled
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.main, menu)
-        return true
-    }
+    // Ocultar overflow de los 3 puntos (no usamos menú aquí)
+    override fun onCreateOptionsMenu(menu: Menu): Boolean = false
 
     override fun onSupportNavigateUp(): Boolean {
         val navController = findNavController(R.id.nav_host_fragment_content_main)
         return navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
+    }
+
+    private fun doLogout() {
+        FirebaseAuth.getInstance().signOut()
+        try { Identity.getSignInClient(this).signOut() } catch (_: Exception) {}
+
+        val i = Intent(this, LoginActivity::class.java)
+        i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(i)
+        finish()
     }
 }

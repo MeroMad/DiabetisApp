@@ -5,29 +5,42 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.*
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
 object ApiClient {
-
     private const val TAG = "ApiClient"
     private const val TIMEOUT_CONNECT = 15000
     private const val TIMEOUT_READ = 20000
 
-    // ------------------------------------------------------------------
-    // 🔧 Utilidad para leer respuestas HTTP
-    // ------------------------------------------------------------------
     private fun readResponse(conn: HttpURLConnection): String {
         val code = conn.responseCode
         val stream = if (code in 200..299) conn.inputStream else conn.errorStream
         return BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
     }
 
-    // ------------------------------------------------------------------
-    // 🧑 Crear usuario
-    // ------------------------------------------------------------------
+    // ---------- helper: GET /api/users (lista) ----------
+    private suspend fun listUsersRaw(): JSONArray = withContext(Dispatchers.IO) {
+        val url = URL("${ApiConfig.BASE_URL}/api/users")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = TIMEOUT_CONNECT
+            readTimeout = TIMEOUT_READ
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val resp = readResponse(conn)
+            Log.d(TAG, "GET /api/users (${conn.responseCode}): $resp")
+            JSONObject(resp.ifEmpty { "{}" }).optJSONArray("items") ?: JSONArray()
+        } finally { conn.disconnect() }
+    }
+
+    // ---------- Crear usuario ----------
     suspend fun createUser(
         nombre: String,
         email: String,
@@ -63,35 +76,42 @@ object ApiClient {
         } finally { conn.disconnect() }
     }
 
-    // ------------------------------------------------------------------
-    // 🔎 Obtener usuario por email (200 = json; 404 = null)
-    // ------------------------------------------------------------------
+    // ---------- Buscar por email con fallback ----------
     suspend fun getUserByEmail(email: String): JSONObject? = withContext(Dispatchers.IO) {
-        val q = URLEncoder.encode(email, "UTF-8")
-        val url = URL("${ApiConfig.BASE_URL}/api/users/by-email?email=$q")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = TIMEOUT_CONNECT
-            readTimeout = TIMEOUT_READ
-            setRequestProperty("Accept", "application/json")
-            doInput = true
+        // 1) Intentar endpoint dedicado
+        runCatching {
+            val q = URLEncoder.encode(email, "UTF-8")
+            val url = URL("${ApiConfig.BASE_URL}/api/users/by-email?email=$q")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = TIMEOUT_CONNECT
+                readTimeout = TIMEOUT_READ
+                setRequestProperty("Accept", "application/json")
+                doInput = true
+            }
+            try {
+                val resp = readResponse(conn)
+                Log.d(TAG, "GET /api/users/by-email (${conn.responseCode}): $resp")
+                if (conn.responseCode == 404) null else JSONObject(resp.ifEmpty { "{}" })
+            } finally { conn.disconnect() }
+        }.getOrNull()?.let { return@withContext it }
+
+        // 2) Fallback: listar y filtrar
+        val items = listUsersRaw()
+        for (i in 0 until items.length()) {
+            val it = items.optJSONObject(i) ?: continue
+            if (email.equals(it.optString("email", ""), ignoreCase = true)) return@withContext it
         }
-        try {
-            val resp = readResponse(conn)
-            Log.d(TAG, "GET /api/users/by-email (${conn.responseCode}): $resp")
-            if (conn.responseCode == 404) null else JSONObject(resp.ifEmpty { "{}" })
-        } finally { conn.disconnect() }
+        null
     }
 
-    // ------------------------------------------------------------------
-    // 🔐 Sign-in con Google: verifica idToken en backend y auto-registra
-    // Respuesta:
-    // { status: "login"|"registered", user: {...} }
-    // ------------------------------------------------------------------
+    // ---------- ¿Existe email? (usa getUserByEmail + fallback) ----------
+    suspend fun userExists(email: String): Boolean = getUserByEmail(email) != null
+
+    // ---------- Resto de tus métodos (sin cambios) ----------
     suspend fun signInWithGoogle(idToken: String): JSONObject = withContext(Dispatchers.IO) {
         val url = URL("${ApiConfig.BASE_URL}/api/auth/google")
         val body = JSONObject().apply { put("idToken", idToken) }
-
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = TIMEOUT_CONNECT
@@ -109,27 +129,8 @@ object ApiClient {
         } finally { conn.disconnect() }
     }
 
-    // ------------------------------------------------------------------
-    // 📋 Listar usuarios
-    // ------------------------------------------------------------------
-    suspend fun listUsers(): JSONArray = withContext(Dispatchers.IO) {
-        val url = URL("${ApiConfig.BASE_URL}/api/users")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = TIMEOUT_CONNECT
-            readTimeout = TIMEOUT_READ
-            setRequestProperty("Accept", "application/json")
-        }
-        try {
-            val resp = readResponse(conn)
-            Log.d(TAG, "GET /api/users (${conn.responseCode}): $resp")
-            JSONObject(resp.ifEmpty { "{}" }).optJSONArray("items") ?: JSONArray()
-        } finally { conn.disconnect() }
-    }
+    suspend fun listUsers(): JSONArray = listUsersRaw()
 
-    // ------------------------------------------------------------------
-    // 🍽️ Guardar ingesta (manual)
-    // ------------------------------------------------------------------
     suspend fun saveIngestaManual(
         usuarioId: Long,
         tipoComida: String,
@@ -172,9 +173,6 @@ object ApiClient {
         } finally { conn.disconnect() }
     }
 
-    // ------------------------------------------------------------------
-    // 🛒 Guardar ingesta (producto)
-    // ------------------------------------------------------------------
     suspend fun saveIngestaProducto(
         usuarioId: Long,
         tipoComida: String,
@@ -211,28 +209,6 @@ object ApiClient {
         } finally { conn.disconnect() }
     }
 
-    // ------------------------------------------------------------------
-    // 🔍 Buscar producto por EAN/UPC
-    // ------------------------------------------------------------------
-    suspend fun lookupProducto(ean: String): JSONObject = withContext(Dispatchers.IO) {
-        val url = URL("${ApiConfig.BASE_URL}/api/ingestas/producto/$ean")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = TIMEOUT_CONNECT
-            readTimeout = TIMEOUT_READ
-            setRequestProperty("Accept", "application/json")
-            doInput = true
-        }
-        try {
-            val resp = readResponse(conn)
-            Log.d(TAG, "GET /api/ingestas/producto/$ean (${conn.responseCode}): $resp")
-            JSONObject(resp.ifEmpty { "{}" })
-        } finally { conn.disconnect() }
-    }
-
-    // ------------------------------------------------------------------
-    // 📜 Historial
-    // ------------------------------------------------------------------
     suspend fun getHistorial(
         usuarioId: Long,
         fuente: String? = null,

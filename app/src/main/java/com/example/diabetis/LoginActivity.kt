@@ -23,11 +23,11 @@ import kotlinx.coroutines.launch
 private fun authErrorMessage(e: Exception?): String {
     val code = (e as? FirebaseAuthException)?.errorCode ?: return e?.localizedMessage ?: "Error"
     return when (code) {
-        "ERROR_WRONG_PASSWORD"          -> "Contraseña incorrecta."
-        "ERROR_USER_NOT_FOUND"           -> "Esta cuenta no existe. ¡Créala ahora!"
-        "ERROR_INVALID_EMAIL"            -> "Correo inválido."
-        "ERROR_USER_DISABLED"            -> "La cuenta está deshabilitada."
-        "ERROR_TOO_MANY_REQUESTS"        -> "Demasiados intentos. Intenta más tarde."
+        "ERROR_WRONG_PASSWORD" -> "Contraseña incorrecta."
+        "ERROR_USER_NOT_FOUND" -> "Esta cuenta no existe."
+        "ERROR_INVALID_EMAIL" -> "Correo inválido."
+        "ERROR_USER_DISABLED" -> "La cuenta está deshabilitada."
+        "ERROR_TOO_MANY_REQUESTS" -> "Demasiados intentos. Intenta más tarde."
         "ERROR_INVALID_CREDENTIAL",
         "ERROR_INVALID_LOGIN_CREDENTIAL" -> "Credenciales inválidas."
         else -> "[$code] ${e.localizedMessage ?: "Error de autenticación"}"
@@ -36,13 +36,12 @@ private fun authErrorMessage(e: Exception?): String {
 
 class LoginActivity : AppCompatActivity() {
 
-    // Cambia a false cuando quieras volver a saltar automáticamente si ya hay sesión
-    private val FORCE_LOGIN_FOR_TESTS = true
+    // En producción déjalo en false: si ya hay sesión, saltamos el Login.
+    private val FORCE_LOGIN_FOR_TESTS = false
 
     private lateinit var auth: FirebaseAuth
     private lateinit var oneTapClient: SignInClient
 
-    // UI
     private lateinit var toolbar: MaterialToolbar
     private lateinit var tilEmail: TextInputLayout
     private lateinit var tilPassword: TextInputLayout
@@ -86,7 +85,6 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        // --- init UI ---
         toolbar     = findViewById(R.id.toolbar)
         tilEmail    = findViewById(R.id.tilEmail)
         tilPassword = findViewById(R.id.tilPassword)
@@ -99,15 +97,13 @@ class LoginActivity : AppCompatActivity() {
         progress    = findViewById(R.id.progress)
 
         setSupportActionBar(toolbar)
-        toolbar.navigationIcon = null
+        // Sin flecha back en Login
+        supportActionBar?.setDisplayHomeAsUpEnabled(false)
 
         auth = FirebaseAuth.getInstance()
         oneTapClient = Identity.getSignInClient(this)
 
-        // Evita que Google recupere automáticamente la última cuenta mientras pruebas
-        try { oneTapClient.signOut() } catch (_: Exception) {}
-
-        // Si NO estás forzando login y ya hay sesión, pregunta a backend y enruta
+        // Si hay sesión y NO estás forzando login, decide:
         if (!FORCE_LOGIN_FOR_TESTS) {
             val currentEmail = auth.currentUser?.email
             if (!currentEmail.isNullOrBlank()) {
@@ -116,14 +112,13 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
-        // Listeners
         btnLogin.setOnClickListener { signInWithEmail() }
         btnRegister.setOnClickListener { signUpWithEmail() }
         tvForgot.setOnClickListener { resetPassword() }
         btnGoogle.setOnClickListener { startGoogleOneTap() }
     }
 
-    // ===== Email / Password =====
+    // Email/Password
     private fun signInWithEmail() {
         val email = etEmail.text.toString().trim()
         val pass  = etPassword.text.toString().trim()
@@ -137,7 +132,6 @@ class LoginActivity : AppCompatActivity() {
                 routeWithBackend(email, auth.currentUser?.displayName ?: email.substringBefore("@"))
             } else {
                 setLoading(false)
-                tilEmail.error = null; tilPassword.error = null
                 Toast.makeText(this, authErrorMessage(task.exception), Toast.LENGTH_LONG).show()
             }
         }
@@ -181,7 +175,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    // ===== Google One Tap =====
+    // Google One Tap
     private fun startGoogleOneTap() {
         val request = BeginSignInRequest.Builder()
             .setGoogleIdTokenRequestOptions(
@@ -205,18 +199,15 @@ class LoginActivity : AppCompatActivity() {
             }
     }
 
-    // ===== Routing con backend =====
+    // Routing según backend
     private fun routeWithBackend(email: String, displayName: String) {
-        lifecycleScope.launch(Dispatchers.Main) {
+        lifecycleScope.launch {
             try {
-                val user = ApiClient.getUserByEmail(email)
-                if (user != null) {
-                    goToHome()
-                } else {
-                    goToRegisterPrefilled(displayName, email)
-                }
+                val exists = ApiClient.userExists(email)
+                if (exists) goToHome()
+                else goToRegisterPrefilled(displayName.ifBlank { email.substringBefore("@") }, email)
             } catch (e: Exception) {
-                Toast.makeText(this@LoginActivity, e.message ?: "Error", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@LoginActivity, e.message ?: "Error de red", Toast.LENGTH_LONG).show()
             } finally {
                 setLoading(false)
             }
@@ -239,7 +230,7 @@ class LoginActivity : AppCompatActivity() {
         finish()
     }
 
-    // ===== Utils =====
+    // Utils
     private fun validate(email: String, pass: String): Boolean {
         var ok = true
         tilEmail.error = null
@@ -263,10 +254,6 @@ class LoginActivity : AppCompatActivity() {
 
     private fun serverClientId(): String {
         return try { getString(R.string.default_web_client_id) }
-        catch (_: Exception) { CLIENT_ID_FALLBACK }
-    }
-
-    companion object {
-        private const val CLIENT_ID_FALLBACK = "TU_WEB_CLIENT_ID.apps.googleusercontent.com"
+        catch (_: Exception) { "TU_WEB_CLIENT_ID.apps.googleusercontent.com" }
     }
 }

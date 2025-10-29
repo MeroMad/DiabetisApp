@@ -2,22 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 🌐 Red -->
+    <!-- Red -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- 📍 Ubicación -->
+    <!-- Ubicación (si la usas) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- 📦 Archivos (solo si usas) -->
+    <!-- Archivos (legacy, si realmente los necesitas) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
-    <!-- 🕓 Sensores actividad (opcional) -->
+    <!-- Reconocimiento de actividad (opcional) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
-    <!-- 📸 Cámara -->
+    <!-- Cámara (si la usas) -->
     <uses-permission android:name="android.permission.CAMERA" />
 
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -36,16 +36,16 @@
         android:usesCleartextTraffic="true"
         tools:targetApi="34">
 
-        <!-- 🗺️ Google Maps -->
+        <!-- Google Maps -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="@string/google_maps_key" />
 
-        <!-- 🔐 LOGIN como pantalla inicial (modo pruebas) -->
+        <!-- Splash: decide adónde ir -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".SplashActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Diabetis"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -53,13 +53,20 @@
             </intent-filter>
         </activity>
 
-        <!-- 🧍 Registro -->
+        <!-- Login -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:label="@string/app_name" />
+
+        <!-- Registro de datos del usuario -->
         <activity
             android:name=".RegisterUserActivity"
             android:exported="true"
             android:label="@string/app_name" />
 
-        <!-- 🏠 Home -->
+        <!-- Principal -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -72,6 +79,11 @@
         <activity android:name=".HistorialComidasActivity" />
         <activity android:name=".HistorialProductosActivity" />
         <activity android:name=".GpsMetsActivity" />
-    </application>
 
+        <!-- Editar perfil -->
+        <activity
+            android:name=".EditProfileActivity"
+            android:exported="false"
+            android:label="@string/edit_profile" />
+    </application>
 </manifest>

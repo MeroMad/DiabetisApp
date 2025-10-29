@@ -23,4 +23,24 @@
     <string name="menu_slideshow">Slideshow</string>
     <string name="content_desc_mapa">Mapa con la ruta y tu ubicación</string>
     <string name="default_web_client_id">237091170133-xxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com</string>
+    <string name="edit_profile">Editar perfil</string>
+    <string name="header_user_placeholder">Usuario</string>
+    <string name="field_name">Nombre</string>
+    <string name="field_gender">Sexo (opcional)</string>
+    <string name="field_weight">Peso (kg)</string>
+    <string name="field_height">Altura (cm)</string>
+    <string name="save_changes">Guardar cambios</string>
+    <string name="send_verification">Enviar verificación de correo</string>
+    <string name="email_verified">Correo verificado</string>
+    <string name="email_not_verified">Correo sin verificar</string>
+    <string name="send_reset_email">Enviar enlace de restablecimiento</string>
+    <string name="change_password">Cambiar contraseña</string>
+    <string name="current_password">Contraseña actual</string>
+    <string name="new_password">Nueva contraseña</string>
+    <string name="confirm_password">Confirmar contraseña</string>
+    <string name="save">Guardar</string>
+    <string name="password_updated">Contraseña actualizada</string>
+    <string name="password_mismatch">Las contraseñas no coinciden</string>
+    <string name="password_min_len">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="reauth_failed_use_reset">No pudimos verificar tu sesión. Usa “Enviar enlace de restablecimiento”.</string>
 </resources>

@@ -23,44 +23,49 @@ class RegisterUserActivity : AppCompatActivity() {
         val etAltura   = findViewById<EditText>(R.id.etAltura)
         val btnGuardar = findViewById<Button>(R.id.btnGuardar)
         val pb         = findViewById<ProgressBar>(R.id.pb)
+        val tgSexo     = findViewById<MaterialButtonToggleGroup>(R.id.tgSexo)
 
-        // ---------------- Prefill nombre/email ----------------
-        // 1) Toma primero de Firebase la sesión actual si existe
-        val emailFromAuth = FirebaseAuth.getInstance().currentUser?.email
-        // 2) Toma del intent (enviado por LoginActivity)
-        val emailFromIntent = intent.getStringExtra("prefill_email")
-        val nameFromIntent  = intent.getStringExtra("prefill_name")
+        // -------- Prefill desde Intent o Firebase --------
+        val fromIntentName  = intent.getStringExtra("prefill_name")
+        val fromIntentEmail = intent.getStringExtra("prefill_email")
 
-        // 3) Decide qué mostrar
-        val emailToShow = emailFromAuth ?: emailFromIntent ?: ""
-        if (!nameFromIntent.isNullOrBlank()) etNombre.setText(nameFromIntent)
-        etEmail.setText(emailToShow)
+        if (!fromIntentName.isNullOrBlank()) etNombre.setText(fromIntentName)
+        if (!fromIntentEmail.isNullOrBlank()) {
+            etEmail.setText(fromIntentEmail)
+        } else {
+            // Fallback: usuario actual de Firebase
+            val fb = FirebaseAuth.getInstance().currentUser
+            val fbEmail = fb?.email
+            val fbName  = fb?.displayName ?: fbEmail?.substringBefore("@")
+            if (!fbName.isNullOrBlank() && etNombre.text.isNullOrBlank()) etNombre.setText(fbName)
+            if (!fbEmail.isNullOrBlank()) etEmail.setText(fbEmail)
+        }
 
-        // 4) Dejar el email en SOLO LECTURA (sin “grisar” el control)
-        etEmail.keyListener = null           // bloquea tecleo
+        // Email solo lectura
+        etEmail.isEnabled = false
         etEmail.isFocusable = false
-        etEmail.isCursorVisible = false
-        etEmail.isLongClickable = true       // se puede copiar
-        etEmail.setTextIsSelectable(true)
+        etEmail.isFocusableInTouchMode = false
 
-        // ---------------- Toggle Sexo ----------------
-        val tgSexo = findViewById<MaterialButtonToggleGroup>(R.id.tgSexo)
-
-        var sexoSeleccionado: String? = null  // "F", "M", "O" o null
-        tgSexo.addOnButtonCheckedListener { _, checkedId, isChecked ->
+        // -------- Sexo (toggle) --------
+        var sexoSeleccionado: String? = null
+        tgSexo.addOnButtonCheckedListener { group, checkedId, isChecked ->
             if (isChecked) {
                 sexoSeleccionado = when (checkedId) {
-                    R.id.btnFem  -> "F"
-                    R.id.btnMas  -> "M"
+                    R.id.btnFem -> "F"
+                    R.id.btnMas -> "M"
                     R.id.btnOtro -> "O"
                     else -> null
                 }
-            } else if (tgSexo.checkedButtonId == View.NO_ID) {
+            } else if (group.checkedButtonId == View.NO_ID) {
                 sexoSeleccionado = null
             }
         }
 
-        // ---------------- Guardar ----------------
+        fun setLoading(loading: Boolean) {
+            pb.visibility = if (loading) View.VISIBLE else View.GONE
+            btnGuardar.isEnabled = !loading
+        }
+
         btnGuardar.setOnClickListener {
             val nombre = etNombre.text.toString().trim()
             val email  = etEmail.text.toString().trim()
@@ -68,40 +73,54 @@ class RegisterUserActivity : AppCompatActivity() {
             val peso   = etPeso.text.toString().trim().toDoubleOrNull()
             val altura = etAltura.text.toString().trim().toDoubleOrNull()
 
-            // Validaciones mínimas
             if (nombre.isEmpty() || email.isEmpty()) {
                 Toast.makeText(this, "Nombre y email son requeridos", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
-            pb.visibility = View.VISIBLE
+            setLoading(true)
             lifecycleScope.launch {
                 try {
-                    val resp = ApiClient.createUser(
+                    // Intento crear en backend
+                    ApiClient.createUser(
                         nombre = nombre,
                         email = email,
                         edad = edad,
-                        sexo = sexoSeleccionado, // "F" | "M" | "O" | null
+                        sexo = sexoSeleccionado,
                         pesoKg = peso,
                         alturaCm = altura
                     )
-                    Toast.makeText(
-                        this@RegisterUserActivity,
-                        "Creado: ${resp.optString("nombre")}",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    startActivity(Intent(this@RegisterUserActivity, MainActivity::class.java))
-                    finish()
-
+                    // OK → a Home
+                    startActivity(
+                        Intent(this@RegisterUserActivity, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    )
                 } catch (e: Exception) {
-                    Toast.makeText(
-                        this@RegisterUserActivity,
-                        e.message ?: "Error al crear",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    // Si falla (ej. email ya existe), verificamos existencia
+                    try {
+                        val exists = ApiClient.userExists(email)
+                        if (exists) {
+                            // Ya está registrado → saltar a Home
+                            startActivity(
+                                Intent(this@RegisterUserActivity, MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            )
+                        } else {
+                            Toast.makeText(
+                                this@RegisterUserActivity,
+                                e.message ?: "Error al crear el usuario",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            this@RegisterUserActivity,
+                            e.message ?: "Error al crear el usuario",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 } finally {
-                    pb.visibility = View.GONE
+                    setLoading(false)
                 }
             }
         }
