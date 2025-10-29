@@ -7,6 +7,7 @@ import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 class RegisterUserActivity : AppCompatActivity() {
@@ -23,30 +24,43 @@ class RegisterUserActivity : AppCompatActivity() {
         val btnGuardar = findViewById<Button>(R.id.btnGuardar)
         val pb         = findViewById<ProgressBar>(R.id.pb)
 
-        // ➜ Nuevo control de sexo (reemplaza al Spinner)
-        val tgSexo     = findViewById<MaterialButtonToggleGroup>(R.id.tgSexo)
+        // ---------------- Prefill nombre/email ----------------
+        // 1) Toma primero de Firebase la sesión actual si existe
+        val emailFromAuth = FirebaseAuth.getInstance().currentUser?.email
+        // 2) Toma del intent (enviado por LoginActivity)
+        val emailFromIntent = intent.getStringExtra("prefill_email")
+        val nameFromIntent  = intent.getStringExtra("prefill_name")
 
-        // Variable para almacenar la selección de sexo
+        // 3) Decide qué mostrar
+        val emailToShow = emailFromAuth ?: emailFromIntent ?: ""
+        if (!nameFromIntent.isNullOrBlank()) etNombre.setText(nameFromIntent)
+        etEmail.setText(emailToShow)
+
+        // 4) Dejar el email en SOLO LECTURA (sin “grisar” el control)
+        etEmail.keyListener = null           // bloquea tecleo
+        etEmail.isFocusable = false
+        etEmail.isCursorVisible = false
+        etEmail.isLongClickable = true       // se puede copiar
+        etEmail.setTextIsSelectable(true)
+
+        // ---------------- Toggle Sexo ----------------
+        val tgSexo = findViewById<MaterialButtonToggleGroup>(R.id.tgSexo)
+
         var sexoSeleccionado: String? = null  // "F", "M", "O" o null
-
-        // Listener del toggle group
         tgSexo.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 sexoSeleccionado = when (checkedId) {
-                    R.id.btnFem -> "F"
-                    R.id.btnMas -> "M"
+                    R.id.btnFem  -> "F"
+                    R.id.btnMas  -> "M"
                     R.id.btnOtro -> "O"
                     else -> null
                 }
-            } else {
-                // Si se des-selecciona el único botón seleccionado
-                // y no hay ninguno activo, deja null
-                if (tgSexo.checkedButtonId == View.NO_ID) {
-                    sexoSeleccionado = null
-                }
+            } else if (tgSexo.checkedButtonId == View.NO_ID) {
+                sexoSeleccionado = null
             }
         }
 
+        // ---------------- Guardar ----------------
         btnGuardar.setOnClickListener {
             val nombre = etNombre.text.toString().trim()
             val email  = etEmail.text.toString().trim()

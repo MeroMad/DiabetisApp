@@ -6,19 +6,17 @@
     android:layout_height="match_parent"
     android:background="@color/mint_50">
 
-    <!-- Toolbar teal -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@color/teal_600"
         android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar"
-        app:navigationIcon="@drawable/ic_arrow_back_24"
         app:title="@string/login_title"
         app:titleCentered="true"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- Contenido a pantalla completa y centrado verticalmente -->
     <ScrollView

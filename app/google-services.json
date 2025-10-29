@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "237091170133-d1u0jccv6i309845vhf4p64umv6ii0mt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.diabetis",
+            "certificate_hash": "ed4e4889a97653b5dba9e716f46b065728ecf049"
+          }
+        },
+        {
           "client_id": "237091170133-htlb3nm7fspcp8ggp6k9bcdc6itgnahs.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
